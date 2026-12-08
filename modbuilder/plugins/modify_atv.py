@@ -212,7 +212,7 @@ def update_animal_senses_file(noise: float, vision: float) -> None:
   if vision != mods.get_mod_option_default("vision_distance", OPTIONS):
     mods2.update_file_at_multiple_coordinates_with_value(ANIMAL_SENSES_FILE, "vehicle_data", ["B9", "C9"], int(vision))
     if vision < 50:
-      mods2.update_file_at_multiple_coordinates_with_value(ANIMAL_SENSES_FILE, "vehicle_data", ["B8", "C8"], int(noise))
+      mods2.update_file_at_multiple_coordinates_with_value(ANIMAL_SENSES_FILE, "vehicle_data", ["B8", "C8"], int(vision))
 
 def process(options: dict) -> None:
   options = map_options(options)

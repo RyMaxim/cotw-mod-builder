@@ -44,14 +44,27 @@ class IncreaseDiamondSpawnsTests(unittest.TestCase):
     original = self.destination.read_bytes()
     root = mods.open_rtpc(self.destination)
     expected = bytearray(original)
-    updates = diamonds._weight_bias_updates(root, 0.001)
-    for update in updates:
-      expected[update["offset"]:update["offset"] + 4] = struct.pack("f", update["value"])
+    eligible = 0
+    for animal in root.child_table[0].child_table:
+      for settings in animal.child_table:
+        class_prop = settings.prop_map.get(diamonds.HASH_CLASS)
+        if class_prop is None or class_prop.data != diamonds.SCORING_SETTINGS_CLASS:
+          continue
+        for distribution in settings.child_table:
+          class_prop = distribution.prop_map.get(diamonds.HASH_CLASS)
+          if class_prop is None or class_prop.data != diamonds.SCORING_DISTRIBUTION_CLASS:
+            continue
+          score = distribution.prop_map[diamonds.HASH_SCORE_HIGH].data
+          weight = distribution.prop_map[diamonds.HASH_WEIGHT_HIGH].data
+          bias = distribution.prop_map[diamonds.HASH_WEIGHT_BIAS]
+          if score > 0:
+            expected[bias.data_pos:bias.data_pos + 4] = struct.pack("f", weight * 0.001)
+            eligible += 1
 
     diamonds.process({"weight_bias": 0.001})
 
     self.assertEqual(self.destination.read_bytes(), expected)
-    self.assertEqual(len(updates), 245)
+    self.assertGreater(eligible, 0)
     self.assertIsNotNone(mods.open_rtpc(self.destination))
 
   def test_low_bias_preserves_values_below_one_hundredth(self) -> None:

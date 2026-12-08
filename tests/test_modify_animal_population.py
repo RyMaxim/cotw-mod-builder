@@ -1,4 +1,5 @@
 import shutil
+import re
 import sys
 import tempfile
 import types
@@ -21,6 +22,55 @@ from modbuilder.plugins import modify_animal_population as population
 
 
 class AnimalPopulationTests(unittest.TestCase):
+  def test_all_reserve_files_are_named_discovered_and_editable(self) -> None:
+    source_dir = mods.get_org_file("settings/hp_settings")
+    ids = {int(match.group(1)) for file in source_dir.glob("reserve_*.bin")
+           if (match := re.fullmatch(r"reserve_(\d+)\.bin", file.name))}
+    expected_ids = ids - population.TROPHY_LODGE_IDS
+    self.assertTrue(expected_ids)
+    self.assertEqual({reserve.reserve_id for reserve in population.ALL_RESERVES}, expected_ids)
+    self.assertFalse(expected_ids - mods.NAME_MAP.get("reserves", {}).keys(), "Add new reserve names to name_map.yaml")
+
+    original_mod_path = mods.MOD_PATH
+    with tempfile.TemporaryDirectory() as temp_dir:
+      try:
+        mods.MOD_PATH = Path(temp_dir)
+        for reserve in population.ALL_RESERVES:
+          with self.subTest(reserve=reserve.reserve_id):
+            self.assertEqual(reserve.display_name, f"{reserve.reserve_id}: {mods.NAME_MAP['reserves'][reserve.reserve_id]}")
+            self.assertEqual(population.get_files({'reserve_id': reserve.reserve_id}), [reserve.file])
+            self.assertTrue(reserve.animals)
+            for animal in reserve.animals:
+              updates = population._population_updates(animal, animal.male_population, animal.female_population)
+              self.assertTrue(updates, f"No population fields for {animal.name}")
+              advanced = {
+                'solo_males': animal.solo_males.data if animal.solo_males else 0,
+                'solo_females': animal.solo_females.data if animal.solo_females else 0,
+                'group_templates': [population._template_values(template) for template in animal.group_templates],
+              }
+              self.assertTrue(population._advanced_population_updates(animal, advanced))
+            animal = reserve.animals[0]
+            destination = mods.get_modded_file(reserve.file)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(mods.get_org_file(reserve.file), destination)
+            population.process({
+              'reserve_id': reserve.reserve_id, 'species_id': animal.species_id,
+              'male_population': animal.male_population * 2,
+              'female_population': animal.female_population * 2,
+            })
+            modified = population._get_animal(population._load_reserve(destination, population.SPECIES_NAMES), animal.species_id)
+            self.assertEqual((modified.male_population, modified.female_population),
+                             (animal.male_population * 2, animal.female_population * 2))
+      finally:
+        mods.MOD_PATH = original_mod_path
+
+  def test_unknown_reserve_uses_internal_name(self) -> None:
+    with tempfile.TemporaryDirectory() as temp_dir:
+      reserve = Path(temp_dir) / 'reserve_999.bin'
+      shutil.copy2(mods.get_org_file(population.RESERVE_FILE.format(reserve_id=0)), reserve)
+      loaded = population._load_reserve(reserve, population.SPECIES_NAMES)
+    self.assertEqual(loaded.display_name, f'999: {loaded.name}')
+
   def test_reserve_selection_uses_numeric_prefix_not_display_name(self) -> None:
     selected = population._selected_reserve({
       "animal_population_reserve": "0: A translated or renamed reserve",

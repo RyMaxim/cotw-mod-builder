@@ -8,9 +8,9 @@ OPTIONS = [
 ]
 
 def format_options(options: dict) -> str:
-  xp_reward_multiplier = int(options['xp_reward_multiplier'])
-  weapon_score_multiplier = int(options.get('weapon_score_multiplier', xp_reward_multiplier))
-  return f"Increase XP Reward ({xp_reward_multiplier}x XP, {weapon_score_multiplier}x weapon score)"
+  xp_reward_multiplier = float(options['xp_reward_multiplier'])
+  weapon_score_multiplier = float(options.get('weapon_score_multiplier', xp_reward_multiplier))
+  return f"Increase XP Reward ({xp_reward_multiplier:g}x XP, {weapon_score_multiplier:g}x weapon score)"
 
 def update_values_at_coordinates(options: dict) -> list[dict]:
   xp_reward_multiplier = options['xp_reward_multiplier']
@@ -109,22 +109,50 @@ def update_values_at_coordinates(options: dict) -> list[dict]:
       "transform": "multiply",
     },
     {
+      # reward_mission_nb23220_milestone
+      "coordinates": "C31",
+      "sheet": "custom_rewards",
+      "value": xp_reward_multiplier,
+      "transform": "multiply",
+    },
+    {
+      # reward_mission_nb23240_milestone
+      "coordinates": "C32",
+      "sheet": "custom_rewards",
+      "value": xp_reward_multiplier,
+      "transform": "multiply",
+    },
+    {
+      # reward_mission_nb23340_milestone
+      "coordinates": "C33",
+      "sheet": "custom_rewards",
+      "value": xp_reward_multiplier,
+      "transform": "multiply",
+    },
+    {
+      # reward_mission_sm23350_milestone
+      "coordinates": "C34",
+      "sheet": "custom_rewards",
+      "value": xp_reward_multiplier,
+      "transform": "multiply",
+    },
+    {
       # reward_achievement_small
-      "coordinates": "C28",
+      "coordinates": "C36",
       "sheet": "custom_rewards",
       "value": xp_reward_multiplier,
       "transform": "multiply",
     },
     {
       # reward_achievement_medium
-      "coordinates": "C29",
+      "coordinates": "C37",
       "sheet": "custom_rewards",
       "value": xp_reward_multiplier,
       "transform": "multiply",
     },
     {
       # reward_achievement_large
-      "coordinates": "C30",
+      "coordinates": "C38",
       "sheet": "custom_rewards",
       "value": xp_reward_multiplier,
       "transform": "multiply",

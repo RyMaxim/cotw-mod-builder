@@ -74,7 +74,7 @@ def update_name_map_version(repo_root: Path, version: str) -> None:
 
     updated_contents, replacements = re.subn(
         r"^version:\s*.*$",
-        f"version: {version}",
+        f'version: "{version}"',
         contents,
         flags=re.MULTILINE,
     )

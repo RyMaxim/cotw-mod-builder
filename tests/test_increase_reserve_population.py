@@ -1,5 +1,6 @@
 import shutil
 import struct
+import re
 import sys
 import tempfile
 import types
@@ -91,18 +92,35 @@ class IncreaseReservePopulationTests(unittest.TestCase):
             self.assertEqual(new, 0)
 
   def test_all_modified_reserves_still_parse(self) -> None:
-    copied_ids = []
-    for source, reserve_id in population._reserve_files(mods.get_org_file(population.RESERVE_DIRECTORY)):
-      if reserve_id in population.TROPHY_LODGE_IDS:
-        continue
-      self._copy_reserve(reserve_id)
-      copied_ids.append(reserve_id)
+    sources = list(mods.get_org_file(population.RESERVE_DIRECTORY).glob("reserve_*.bin"))
+    ids = {int(match.group(1)) for source in sources if (match := re.fullmatch(r"reserve_(\d+)\.bin", source.name))}
+    expected_ids = ids - population.TROPHY_LODGE_IDS
+    self.assertTrue(expected_ids)
+    self.assertEqual(set(population.get_files({})), {
+      f"settings/hp_settings/reserve_{reserve_id}.bin" for reserve_id in expected_ids
+    })
+    originals = {}
+    for reserve_id in ids:
+      reserve = self._copy_reserve(reserve_id)
+      originals[reserve_id] = reserve.read_bytes()
+    before = {reserve_id: self._animals(mods.MOD_PATH / f"settings/hp_settings/reserve_{reserve_id}.bin", reserve_id)
+              for reserve_id in expected_ids}
 
     population.process({"population_multiplier": 1.5})
 
-    for reserve_id in copied_ids:
+    for reserve_id in expected_ids:
       reserve = mods.MOD_PATH / f"settings/hp_settings/reserve_{reserve_id}.bin"
-      self.assertTrue(self._animals(reserve, reserve_id))
+      after = self._animals(reserve, reserve_id)
+      self.assertTrue(after, f"No populations on reserve {reserve_id}")
+      self.assertEqual([animal.species_id for animal in after], [animal.species_id for animal in before[reserve_id]])
+      for old, new in zip(before[reserve_id], after):
+        for hashes in (population.MALE_POPULATION_HASHES, population.FEMALE_POPULATION_HASHES):
+          old_total = sum(prop.data for prop in old.values if prop.name_hash in hashes)
+          new_total = sum(prop.data for prop in new.values if prop.name_hash in hashes)
+          self.assertEqual(new_total, round(old_total * 1.5), f"reserve {reserve_id}, species {old.species_id}")
+    for reserve_id in ids & population.TROPHY_LODGE_IDS:
+      reserve = mods.MOD_PATH / f"settings/hp_settings/reserve_{reserve_id}.bin"
+      self.assertEqual(reserve.read_bytes(), originals[reserve_id])
 
   def test_duplicate_style_reserve_filename_is_ignored(self) -> None:
     source = mods.MOD_PATH / population.RESERVE_DIRECTORY

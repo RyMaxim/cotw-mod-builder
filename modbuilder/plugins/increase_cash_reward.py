@@ -9,8 +9,8 @@ OPTIONS = [
 ]
 
 def format_options(options: dict) -> str:
-  cash_reward_multiplier = int(options['cash_reward_multiplier'])
-  return f"Increase Cash Reward ({cash_reward_multiplier}x)"
+  cash_reward_multiplier = float(options['cash_reward_multiplier'])
+  return f"Increase Cash Reward ({cash_reward_multiplier:g}x)"
 
 def update_values_at_coordinates(options: dict) -> List[dict]:
   cash_reward_multiplier = options['cash_reward_multiplier']
@@ -74,42 +74,42 @@ def update_values_at_coordinates(options: dict) -> List[dict]:
     },
     {
       # reward_competition_bronze
-      "coordinates": "B33",
+      "coordinates": "B41",
       "sheet": "custom_rewards",
       "transform": "multiply",
       "value": cash_reward_multiplier
     },
     {
       # reward_competition_silver
-      "coordinates": "B34",
+      "coordinates": "B42",
       "sheet": "custom_rewards",
       "transform": "multiply",
       "value": cash_reward_multiplier
     },
     {
       # reward_competition_gold
-      "coordinates": "B35",
+      "coordinates": "B43",
       "sheet": "custom_rewards",
       "transform": "multiply",
       "value": cash_reward_multiplier
     },
     {
       # reward_halloween_200
-      "coordinates": "B37",
+      "coordinates": "B45",
       "sheet": "custom_rewards",
       "transform": "multiply",
       "value": cash_reward_multiplier
     },
     {
       # reward_halloween_500
-      "coordinates": "B38",
+      "coordinates": "B46",
       "sheet": "custom_rewards",
       "transform": "multiply",
       "value": cash_reward_multiplier
     },
     {
       # reward_halloween_1000
-      "coordinates": "B39",
+      "coordinates": "B47",
       "sheet": "custom_rewards",
       "transform": "multiply",
       "value": cash_reward_multiplier

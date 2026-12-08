@@ -1,5 +1,6 @@
 import shutil
 import struct
+import re
 import sys
 import tempfile
 import types
@@ -69,19 +70,33 @@ class IncreaseDeployablesTests(unittest.TestCase):
     )
 
   def test_all_modified_reserves_still_parse(self) -> None:
-    copied_ids = []
-    for source, reserve_id in deployables._reserve_files(mods.get_org_file(deployables.RESERVE_DIRECTORY)):
-      if reserve_id in deployables.TROPHY_LODGE_IDS:
-        continue
-      self._copy_reserve(reserve_id)
-      copied_ids.append(reserve_id)
+    sources = list(mods.get_org_file(deployables.RESERVE_DIRECTORY).glob("reserve_*.bin"))
+    ids = {int(match.group(1)) for source in sources if (match := re.fullmatch(r"reserve_(\d+)\.bin", source.name))}
+    expected_ids = ids - deployables.TROPHY_LODGE_IDS
+    self.assertTrue(expected_ids)
+    self.assertEqual(set(deployables.get_files({})), {
+      f"settings/hp_settings/reserve_{reserve_id}.bin" for reserve_id in expected_ids
+    })
+    originals = {}
+    for reserve_id in ids:
+      reserve = self._copy_reserve(reserve_id)
+      originals[reserve_id] = reserve.read_bytes()
+    expected = {}
+    for reserve_id in expected_ids:
+      reserve = mods.MOD_PATH / f"settings/hp_settings/reserve_{reserve_id}.bin"
+      values = deployables._deployable_max_counts(deployables._open_reserve(reserve), reserve_id)
+      self.assertTrue(values, f"No deployable limits on reserve {reserve_id}")
+      expected[reserve_id] = [round(prop.data * 1.5) for prop in values]
 
     deployables.process({"deployable_multiplier": 1.5})
 
-    for reserve_id in copied_ids:
+    for reserve_id in expected_ids:
       reserve = mods.MOD_PATH / f"settings/hp_settings/reserve_{reserve_id}.bin"
       root = deployables._open_reserve(reserve)
-      self.assertTrue(deployables._deployable_max_counts(root, reserve_id))
+      self.assertEqual([prop.data for prop in deployables._deployable_max_counts(root, reserve_id)], expected[reserve_id])
+    for reserve_id in ids & deployables.TROPHY_LODGE_IDS:
+      reserve = mods.MOD_PATH / f"settings/hp_settings/reserve_{reserve_id}.bin"
+      self.assertEqual(reserve.read_bytes(), originals[reserve_id])
 
   def test_duplicate_style_reserve_filename_is_ignored(self) -> None:
     source = mods.MOD_PATH / deployables.RESERVE_DIRECTORY

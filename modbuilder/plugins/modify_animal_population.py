@@ -32,27 +32,6 @@ TROPHY_LODGE_IDS = {
   15,  # Layton Lakes Trophy Cabin
 }
 MAX_SPECIES_POPULATION = 20_000
-RESERVE_DISPLAY_NAMES = {
-  0: "Hirschfelden Hunting Reserve",
-  1: "Layton Lake District",
-  2: "Medved-Taiga National Park",
-  3: "Vurhonga Savanna",
-  4: "Parque Fernando",
-  6: "Yukon Valley Nature Reserve",
-  8: "Cuatro Colinas Game Reserve",
-  9: "Silver Ridge Peaks",
-  10: "Te Awaroa National Park",
-  11: "Rancho del Arroyo",
-  12: "Mississippi Acres Preserve",
-  13: "Revontuli Coast",
-  14: "New England Mountains",
-  16: "Emerald Coast",
-  17: "Sundarpatan Nepal Hunting Reserve",
-  18: "Salzwiesen Park",
-  19: "Askiy Ridge Hunting Preserve",
-  20: "Tórr nan Sìthean Hunting Reserve",
-  21: "Intisuyu Peru Hunting Reserve",
-}
 
 # Shared hashes in reserve_X.bin and global_animal_types.blo.
 HASH_NAME = 0xD31AB684
@@ -220,7 +199,7 @@ def _load_reserve(file: Path, species_names: dict[int, str]) -> ReservePopulatio
   return ReservePopulation(
     reserve_id=reserve_id,
     name=name,
-    display_name=f"{reserve_id}: {RESERVE_DISPLAY_NAMES.get(reserve_id, name)}",
+    display_name=f"{reserve_id}: {mods.NAME_MAP.get('reserves', {}).get(reserve_id, name)}",
     file=RESERVE_FILE.format(reserve_id=reserve_id),
     animals=animals,
   )

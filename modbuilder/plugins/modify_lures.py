@@ -96,8 +96,15 @@ def open_file(filename: Path) -> tuple[RtpcNode, bytearray]:
 
 def load_lures() -> list[Lure]:
   root, _ext = os.path.splitext(FILE)
-  equipment_name_hashes = json.load((mods.LOOKUP_PATH / f"{root}.json").open())["equipment_name_hash"]
+  with (mods.LOOKUP_PATH / f"{root}.json").open(encoding="utf-8") as file:
+    equipment_name_hashes = json.load(file)["equipment_name_hash"]
   rtpc_root, _data = open_file(mods.get_org_file(FILE))
+  missing = sorted({node.name_hash for node in rtpc_root.child_table if str(node.name_hash) not in equipment_name_hashes})
+  if missing:
+    raise ValueError(
+      f"Missing equipment names for animal_interest.bin hashes {missing}; "
+      f"update {root}.json under the org/lookups directory"
+    )
 
   lures = []
   for equipment_node in rtpc_root.child_table:

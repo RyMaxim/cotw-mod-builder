@@ -68,17 +68,7 @@ def read_name_map_version() -> str | None:
     Returns:
         str | None: Version string if present and non-empty, otherwise None.
     """
-    name_map_file = get_name_map_file()
-
-    with name_map_file.open("r", encoding="utf-8") as file:
-        data = yaml.safe_load(file) or {}
-
-    version = data.get("version")
-    if version is None:
-        return None
-
-    version = str(version).strip()
-    return version or None
+    return _read_name_map_yaml_version(get_name_map_file())
 
 
 def get_org_dir() -> Path:
@@ -247,14 +237,18 @@ def _read_name_map_yaml_version(path: Path) -> str | None:
         str | None: The version value if present and non-empty,
             otherwise None.
     """
-    with path.open("r", encoding="utf-8") as file:
-        data = yaml.safe_load(file) or {}
+    contents = path.read_text(encoding="utf-8")
+    data = yaml.safe_load(contents) or {}
 
     version = data.get("version")
     if version is None:
         return None
 
-    version = str(version).strip()
+    # BaseLoader retains the source spelling of plain scalars: safe_load
+    # converts an unquoted 2.10 to the float 2.1 and loses a version digit.
+    raw_data = yaml.load(contents, Loader=yaml.BaseLoader) or {}
+    raw_version = raw_data.get("version")
+    version = str(raw_version if isinstance(raw_version, str) else version).strip()
     return version or None
 
 

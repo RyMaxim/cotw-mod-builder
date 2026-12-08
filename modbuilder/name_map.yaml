@@ -16,6 +16,30 @@ version: 0.0.0
 
 ##########
 
+reserves:
+  0: Hirschfelden Hunting Reserve
+  1: Layton Lake District
+  2: Medved-Taiga National Park
+  3: Vurhonga Savanna
+  4: Parque Fernando
+  6: Yukon Valley Nature Reserve
+  8: Cuatro Colinas Game Reserve
+  9: Silver Ridge Peaks
+  10: Te Awaroa National Park
+  11: Rancho del Arroyo
+  12: Mississippi Acres Preserve
+  13: Revontuli Coast
+  14: New England Mountains
+  16: Emerald Coast
+  17: Sundarpatan Nepal Hunting Reserve
+  18: Salzwiesen Park
+  19: Askiy Ridge Hunting Preserve
+  20: Tórr nan Sìthean Hunting Reserve
+  21: Intisuyu Peru Hunting Reserve
+  22: Goodnight Ranch Texas Hunting Reserve
+
+##########
+
 ammo:
 
   ### Bow

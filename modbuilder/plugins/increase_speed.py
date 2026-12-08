@@ -17,11 +17,21 @@ OPTIONS = [
 def format_options(options: dict) -> str:
   stand_multiplier = options['stand_speed_multiplier']
   stand_sprint_multiplier = options['stand_sprint_speed_multiplier']
+  stand_text = f"Stand {stand_multiplier}/{stand_sprint_multiplier}" if stand_multiplier != 1.0 or stand_sprint_multiplier != 1.0 else ""
   crouch_multiplier = options['crouch_speed_multiplier']
   crouch_sprint_multiplier = options['crouch_sprint_speed_multiplier']
+  crouch_text = f"Crouch {crouch_multiplier}/{crouch_sprint_multiplier}" if crouch_multiplier != 1.0 or crouch_sprint_multiplier != 1.0 else ""
   prone_multiplier = options['prone_speed_multiplier']
   prone_sprint_multiplier = options['prone_sprint_speed_multiplier']
-  return f"Increase Speed ({round(stand_multiplier, 1)}/{round(stand_sprint_multiplier, 1)}x, {round(crouch_multiplier, 1)}/{round(crouch_sprint_multiplier, 1)}x, {round(prone_multiplier, 1)}/{round(prone_sprint_multiplier, 1)}x)"
+  prone_text = f"Prone {prone_multiplier}/{prone_sprint_multiplier}" if prone_multiplier != 1.0 or prone_sprint_multiplier != 1.0 else ""
+  jump_multiplier = options['jump_speed_multiplier']
+  jump_text = f"Jump {jump_multiplier}" if jump_multiplier != 1.0 else ""
+
+  options_text_array = [stand_text, crouch_text, prone_text, jump_text]
+  options_text = ", ".join([s for s in options_text_array if s and s.strip()])
+  options_text = options_text if options_text else "No Changes"
+
+  return f"Increase Speed({options_text})"
 
 def update_values_at_offset(options: dict) -> None:
   movement_file = mods2.deserialize_adf(FILE)

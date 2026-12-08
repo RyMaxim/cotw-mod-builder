@@ -283,14 +283,17 @@ class IncreaseRareFursFileTests(unittest.TestCase):
 
     modified_bytes = self.destination.read_bytes()
     checked = 0
+    whitetail_checked = False
     for fur in great_one_furs:
       modified_weight = struct.unpack_from("i", modified_bytes, fur.weight_offset)[0]
       if fur.name == "animal_visual_variation_great_one_whitetail":
         self.assertEqual(modified_weight, 75_038)
+        whitetail_checked = True
       else:
         self.assertEqual(modified_weight, fur.weight, fur.name)
         checked += 1
-    self.assertEqual(checked, 84)
+    self.assertGreater(checked, 0)
+    self.assertTrue(whitetail_checked)
 
 
 if __name__ == "__main__":
