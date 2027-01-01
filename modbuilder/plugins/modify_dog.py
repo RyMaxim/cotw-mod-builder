@@ -1,78 +1,30 @@
 from typing import List
 
-from modbuilder import mods
-
-DEBUG = True
+DEBUG = False
 NAME = "Modify Dog"
-DESCRIPTION = "This will allow you to unlock all the traits for your dog and/or increase the XP your dog earns. Note, the UI will show all traits as green and you can unlock any trait up to the dog's level. Even if it is green, you still have to press 'learn' to learn the trait. Even after pressing 'learn', the trait will still show the 'learn' button after six have been learned. I know this experience is not ideal, but it is a limitation of the game."
-FILE = "settings/hp_settings/dog_stats.bin"
+DESCRIPTION = "Make your dog level up faster. Divides the XP needed for each companion level and job level, and multiplies passive XP."
+# Patch 9.4 removed settings/hp_settings/dog_stats.bin. Dog XP now lives in this DogStatsTuning ADF file.
+FILE = "editor/entities/hp_characters/dogs/dog_stats.dogstatstunec"
 OPTIONS = [
-  { "name": "Allow All Traits to be Learned", "style": "boolean", "initial": False },
-  { "name": "Dog XP Multiplier", "min": 1, "max": 20, "default": 1, "increment": 1 },
+  { "name": "Dog XP Multiplier", "min": 1, "max": 10, "default": 1, "initial": 1, "increment": 1,
+    "note": "5 = your dog levels up about 5 times faster" },
 ]
 
+# Offsets of the DogFormula.Scale floats in dog_stats.dogstatstunec (game version 3398041)
+COMPANION_LEVEL_SCALE = 168  # XpStats.CompanionXp.TotalXPForLevel.Scale
+PASSIVE_XP_SCALE = 192       # XpStats.CompanionXp.PassiveXP.Scale
+JOB_LEVEL_SCALE = 220        # XpStats.JobXp.TotalXPForLevel.Scale
+
 def format_options(options: dict) -> str:
-  traits = options["allow_all_traits_to_be_learned"]
   xp = int(options["dog_xp_multiplier"])
-  both = traits and xp != 1
-  return f"Modify Dog ({str(xp) + 'x' if xp != 1 else ''}{', ' if both else ''}{'unlock traits' if traits else ''})"
+  return f"Modify Dog ({xp}x XP)"
 
-def merge_files(files: list[str], options: dict) -> None:
-  traits = options["allow_all_traits_to_be_learned"]
-  if traits:
-    from_base = mods.APP_DIR_PATH / "org/modded/dog_traits/ui"
-    to_base = mods.APP_DIR_PATH / "mod/dropzone/ui"
-    mods.copy_file(from_base / "dog_status.gfx", to_base / "dog_status.gfx")
-
-def get_files(options: dict) -> List[str]:
-  xp = int(options["dog_xp_multiplier"])
-  return [FILE] if xp > 1 else []
-
-def process(options: dict) -> None:
-  xp = int(options["dog_xp_multiplier"])
-
-  if xp == 1:
-    return None
-
-  base_passive = 0.05000000074505806
-  base_sit = 5.0
-  base_heel = 5.0
-  base_detect = 25.0
-  base_track = 25.0
-  base_retrieve = 25.0
-  new_passive_cell = mods.find_closest_lookup(base_passive * xp, FILE)
-  new_sit_cell = mods.find_closest_lookup(base_sit * xp, FILE)
-  new_heel_cell = mods.find_closest_lookup(base_heel * xp, FILE)
-  new_detect_cell = mods.find_closest_lookup(base_detect * xp, FILE)
-  new_track_cell = mods.find_closest_lookup(base_track * xp, FILE)
-  new_retrieve_cell = mods.find_closest_lookup(base_retrieve * xp, FILE)
-
-  updates = [
-    {
-      "offset": 11804,
-      "value": new_passive_cell
-    },
-    {
-      "offset": 11960,
-      "value": new_sit_cell
-    },
-    {
-      "offset": 12116,
-      "value": new_heel_cell
-    },
-    {
-      "offset": 12428,
-      "value": new_detect_cell
-    },
-    {
-      "offset": 12584,
-      "value": new_track_cell
-    },
-    {
-      "offset": 12740,
-      "value": new_retrieve_cell
-    },
+def update_values_at_offset(options: dict) -> List[dict]:
+  xp = float(int(options["dog_xp_multiplier"]))
+  if xp <= 1:
+    return []
+  return [
+    { "offset": COMPANION_LEVEL_SCALE, "value": 1.0 / xp },
+    { "offset": JOB_LEVEL_SCALE, "value": 1.0 / xp },
+    { "offset": PASSIVE_XP_SCALE, "value": xp },
   ]
-
-  for update in updates:
-    mods.update_file_at_offset(FILE, update["offset"], update["value"])
